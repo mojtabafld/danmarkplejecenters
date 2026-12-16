@@ -1355,10 +1355,14 @@ function panelInset(): number {
   return r.height > 0 ? r.height + 12 : 0;
 }
 
-const list = new ResultList(resultsEl, store, i18n, (p) => {
-  lastTrigger = document.activeElement as HTMLElement;
+function openCenter(p: Plejecenter): void {
   store.select(p.id);
   map.focus(p, panelInset());
+}
+
+const list = new ResultList(resultsEl, store, i18n, (p) => {
+  lastTrigger = document.activeElement as HTMLElement;
+  openCenter(p);
 });
 
 /* ------------------------------------------------- mobile rail (sheet) --- */
@@ -1428,6 +1432,12 @@ function render(): void {
 
   if (store.selectedId !== lastSelected) {
     lastSelected = store.selectedId;
+    const url = new URL(location.href);
+    if (url.searchParams.has('center') && url.searchParams.get('center') !== lastSelected) {
+      if (lastSelected) url.searchParams.set('center', lastSelected);
+      else url.searchParams.delete('center');
+      history.replaceState(history.state, '', url);
+    }
     map.setSelected(store.selectedId);
     list.syncSelection();
     const p = store.selected;
@@ -1754,6 +1764,11 @@ void beacon({ event: 'view', locale: i18n.locale });
   }
 }
 map.setData(store.visible);
+
+// Map focus is queued until MapLibre is ready. Unknown IDs leave the map usable.
+const sharedId = new URLSearchParams(location.search).get('center');
+const sharedCenter = sharedId && store.byId(sharedId);
+if (sharedCenter) openCenter(sharedCenter);
 
 // Dev-only handle, so the map can be inspected from the console during
 // development. Stripped from the production bundle by the bundler.
