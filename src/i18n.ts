@@ -131,6 +131,8 @@ const DA = {
   'act.note': 'Note',
   'act.mail': 'E-mail',
   'act.jobs': 'Job',
+  'act.share': 'Del',
+  'act.copyLink': 'Kopiér link til centret',
   /*
    * The last line of the postal address, which is not the same string as the
    * kommune filter above even though it reads the same in Danish.
@@ -369,6 +371,8 @@ const EN: Record<Key, Entry> = {
   'act.note': 'Note',
   'act.mail': 'E-mail',
   'act.jobs': 'Jobs',
+  'act.share': 'Share',
+  'act.copyLink': 'Copy link to this centre',
   'panel.municipalityLine': '{name} Kommune',
   'panel.chooseMap': 'Open the address in a map',
   'panel.copy': 'Copy',
@@ -587,6 +591,8 @@ const FA: Record<Key, Entry> = {
   'act.note': 'یادداشت',
   'act.mail': 'ایمیل',
   'act.jobs': 'شغل',
+  'act.share': 'اشتراک',
+  'act.copyLink': 'کپی لینک این مرکز',
   /* Danish, deliberately. See the note on this key in the Danish table. */
   'panel.municipalityLine': '{name} Kommune',
   'panel.chooseMap': 'باز کردن نشانی در نقشه',

@@ -62,7 +62,7 @@ function titleStep(name: string): 'x' | 'l' | 'm' {
 export class DetailPanel {
   private lastFocus: HTMLElement | null = null;
   /** Timer that puts the copy tile's label back. */
-  private copyReset = 0;
+  private copyReset = new WeakMap<HTMLElement, number>();
   /** Set while the card is animating out, so a second hide() does not stack. */
   private leaving: number | null = null;
 
@@ -100,7 +100,8 @@ export class DetailPanel {
       }
       const copyBtn = el.closest<HTMLElement>('[data-copy]');
       if (copyBtn) {
-        void this.copyAddress(copyBtn);
+        if (copyBtn.hasAttribute('data-share')) this.setMapMenu(false);
+        void this.copyText(copyBtn);
         return;
       }
       // Any other press inside the card closes the balloon, including one on a
@@ -153,7 +154,7 @@ export class DetailPanel {
   }
 
   /**
-   * Put the address on the clipboard, and say so on the tile itself.
+   * Put the address or centre link on the clipboard, and say so on the tile itself.
    *
    * The confirmation goes where the finger already is rather than in a toast
    * somewhere else on the screen, and it goes back to "Kopiér" after a moment
@@ -164,9 +165,10 @@ export class DetailPanel {
    * that silently does nothing is worse than one that says it could not: the
    * reader would paste whatever was on the clipboard before.
    */
-  private async copyAddress(button: HTMLElement): Promise<void> {
+  private async copyText(button: HTMLElement): Promise<void> {
     const text = button.dataset.copy ?? '';
-    const label = button.querySelector<HTMLElement>('.mapmenu__name');
+    const share = button.hasAttribute('data-share');
+    const label = button.querySelector<HTMLElement>(share ? 'span' : '.mapmenu__name');
     if (!text || !label) return;
 
     let ok = false;
@@ -175,6 +177,7 @@ export class DetailPanel {
       ok = true;
     } catch {
       ok = false;
+      if (share && button.isConnected) window.prompt(this.i18n.t('act.copyLink'), text);
     }
 
     button.dataset.copied = String(ok);
@@ -183,15 +186,15 @@ export class DetailPanel {
     // event a screen reader reports on its own.
     button.setAttribute('aria-live', 'polite');
 
-    window.clearTimeout(this.copyReset);
-    this.copyReset = window.setTimeout(() => {
+    window.clearTimeout(this.copyReset.get(button));
+    this.copyReset.set(button, window.setTimeout(() => {
       // The card may have been re-rendered or closed in the meantime, in which
       // case this element is no longer the one on screen and touching it is
       // harmless but pointless.
       if (!button.isConnected) return;
       delete button.dataset.copied;
-      label.textContent = this.i18n.t('panel.copy');
-    }, 1800);
+      label.textContent = this.i18n.t(share ? 'act.share' : 'panel.copy');
+    }, 1800));
   }
 
   /*
@@ -259,6 +262,16 @@ export class DetailPanel {
     );
     out.push(
       tile(`href="${esc(jobsHref(p))}" target="_blank" rel="noopener noreferrer"`, 'search', t('act.jobs')),
+    );
+    // Do not forward account tokens, tracking parameters or fragments.
+    const link = new URL(location.href);
+    link.search = '';
+    link.hash = '';
+    link.searchParams.set('center', p.id);
+    out.push(
+      `<button type="button" class="qa__tile" data-share data-copy="${esc(link.href)}"` +
+        ` title="${esc(t('act.copyLink'))}" aria-live="polite">` +
+        `${icon('share')}<span>${esc(t('act.share'))}</span></button>`,
     );
     return `<div class="qa">${out.join('')}</div>`;
   }
