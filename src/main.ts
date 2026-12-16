@@ -1768,7 +1768,8 @@ map.setData(store.visible);
 // Map focus is queued until MapLibre is ready. Unknown IDs leave the map usable.
 const sharedId = new URLSearchParams(location.search).get('center');
 const sharedCenter = sharedId && store.byId(sharedId);
-if (sharedCenter) openCenter(sharedCenter);
+// A shared link moves the camera only. Selecting a marker still opens its card.
+if (sharedCenter) map.focus(sharedCenter);
 
 // Dev-only handle, so the map can be inspected from the console during
 // development. Stripped from the production bundle by the bundler.
